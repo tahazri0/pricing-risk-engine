@@ -8,7 +8,9 @@ add_library(pre_core
   vol/implied_vol.cpp
   engines/monte_carlo.cpp
   engines/pde.cpp
-  vol/svi.cpp)
+  vol/svi.cpp
+  risk/portfolio.cpp
+  risk/var.cpp)
 add_library(pre::core ALIAS pre_core)
 
 target_include_directories(pre_core PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
