@@ -5,6 +5,11 @@ compile_commands.json
 .cache/
 .DS_Store
 __pycache__/
-.pytest_cache/
 .venv/
 *.so
+.pytest_cache/
+# Raw Yahoo Finance quotes: personal use only, not redistributed
+data/spy_options.csv
+data/history.csv
+data/implied_vols.csv
+results/historical_pnl.csv
