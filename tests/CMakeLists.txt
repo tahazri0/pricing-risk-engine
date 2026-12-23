@@ -8,7 +8,8 @@ set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 add_executable(pre_tests
-  test_math.cpp)
+  test_math.cpp
+  test_pricers.cpp)
 target_link_libraries(pre_tests PRIVATE pre::core GTest::gtest_main)
 pre_set_warnings(pre_tests)
 
