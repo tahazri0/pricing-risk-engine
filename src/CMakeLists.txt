@@ -5,7 +5,9 @@ add_library(pre_core
   market/yield_curve.cpp
   engines/black_scholes.cpp
   engines/binomial.cpp
-  vol/implied_vol.cpp)
+  vol/implied_vol.cpp
+  engines/monte_carlo.cpp
+  engines/pde.cpp)
 add_library(pre::core ALIAS pre_core)
 
 target_include_directories(pre_core PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
