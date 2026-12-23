@@ -1,61 +1,40 @@
 {
   "version": 6,
-  "cmakeMinimumRequired": {
-    "major": 3,
-    "minor": 25,
-    "patch": 0
-  },
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
   "configurePresets": [
     {
       "name": "base",
       "hidden": true,
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "cacheVariables": {
-        "PRE_WARNINGS_AS_ERRORS": "ON"
-      }
+      "cacheVariables": { "PRE_WARNINGS_AS_ERRORS": "ON" }
     },
     {
       "name": "dev",
       "displayName": "Debug with AddressSanitizer and UBSan",
       "inherits": "base",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "PRE_ENABLE_SANITIZERS": "ON"
-      }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "PRE_ENABLE_SANITIZERS": "ON" }
     },
     {
       "name": "release",
       "displayName": "Optimised build",
       "inherits": "base",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      }
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "full",
+      "displayName": "Optimised build with benchmarks and the Python module",
+      "inherits": "release",
+      "cacheVariables": { "PRE_BUILD_BENCH": "ON", "PRE_BUILD_PYTHON": "ON" }
     }
   ],
   "buildPresets": [
-    {
-      "name": "dev",
-      "configurePreset": "dev"
-    },
-    {
-      "name": "release",
-      "configurePreset": "release"
-    }
+    { "name": "dev", "configurePreset": "dev" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "full", "configurePreset": "full" }
   ],
   "testPresets": [
-    {
-      "name": "dev",
-      "configurePreset": "dev",
-      "output": {
-        "outputOnFailure": true
-      }
-    },
-    {
-      "name": "release",
-      "configurePreset": "release",
-      "output": {
-        "outputOnFailure": true
-      }
-    }
+    { "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } },
+    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } },
+    { "name": "full", "configurePreset": "full", "output": { "outputOnFailure": true } }
   ]
 }
