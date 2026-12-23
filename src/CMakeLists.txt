@@ -7,7 +7,8 @@ add_library(pre_core
   engines/binomial.cpp
   vol/implied_vol.cpp
   engines/monte_carlo.cpp
-  engines/pde.cpp)
+  engines/pde.cpp
+  vol/svi.cpp)
 add_library(pre::core ALIAS pre_core)
 
 target_include_directories(pre_core PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
