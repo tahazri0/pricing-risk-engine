@@ -1,5 +1,8 @@
 add_library(pre_core
-  math/normal.cpp)
+  math/normal.cpp
+  math/root_finding.cpp
+  math/linear_algebra.cpp
+  market/yield_curve.cpp)
 add_library(pre::core ALIAS pre_core)
 
 target_include_directories(pre_core PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
