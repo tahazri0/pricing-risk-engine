@@ -10,7 +10,9 @@ add_library(pre_core
   engines/pde.cpp
   vol/svi.cpp
   risk/portfolio.cpp
-  risk/var.cpp)
+  risk/var.cpp
+  aad/tape.cpp
+  aad/greeks.cpp)
 add_library(pre::core ALIAS pre_core)
 
 target_include_directories(pre_core PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)

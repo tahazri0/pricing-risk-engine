@@ -13,7 +13,8 @@ add_executable(pre_tests
   test_implied_vol.cpp
   test_numerical_methods.cpp
   test_svi.cpp
-  test_risk.cpp)
+  test_risk.cpp
+  test_aad.cpp)
 target_link_libraries(pre_tests PRIVATE pre::core GTest::gtest_main)
 pre_set_warnings(pre_tests)
 
