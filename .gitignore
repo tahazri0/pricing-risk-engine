@@ -13,3 +13,6 @@ data/spy_options.csv
 data/history.csv
 data/implied_vols.csv
 results/historical_pnl.csv
+# Web interface
+web/node_modules/
+web/dist/
