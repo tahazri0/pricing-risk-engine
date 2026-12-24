@@ -14,6 +14,7 @@ add_library(pre_core
   risk/portfolio.cpp
   risk/var.cpp
   risk/hedging.cpp
+  engines/heston.cpp
   aad/tape.cpp
   aad/greeks.cpp)
 add_library(pre::core ALIAS pre_core)

@@ -3,6 +3,7 @@
 #include "pre/aad/greeks.hpp"
 #include "pre/engines/binomial.hpp"
 #include "pre/engines/black_scholes.hpp"
+#include "pre/engines/heston.hpp"
 #include "pre/engines/monte_carlo.hpp"
 #include "pre/engines/pde.hpp"
 #include "pre/vol/implied_vol.hpp"
@@ -58,5 +59,11 @@ void BM_MonteCarloEuropean(benchmark::State& state) {
   for (auto _ : state) benchmark::DoNotOptimize(mc_european(kCall, kMarket, {.samples = 100'000}));
 }
 BENCHMARK(BM_MonteCarloEuropean)->Unit(benchmark::kMillisecond);
+
+void BM_HestonPrice(benchmark::State& state) {
+  const HestonParams p{0.04, 1.5, 0.05, 0.6, -0.7};
+  for (auto _ : state) benchmark::DoNotOptimize(heston_price(kCall, kMarket, p));
+}
+BENCHMARK(BM_HestonPrice)->Unit(benchmark::kMicrosecond);
 
 }  // namespace

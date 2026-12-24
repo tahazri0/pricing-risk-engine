@@ -5,6 +5,7 @@
 #include "pre/aad/greeks.hpp"
 #include "pre/engines/binomial.hpp"
 #include "pre/engines/black_scholes.hpp"
+#include "pre/engines/heston.hpp"
 #include "pre/engines/monte_carlo.hpp"
 #include "pre/engines/pde.hpp"
 #include "pre/risk/hedging.hpp"
@@ -100,6 +101,39 @@ PYBIND11_MODULE(pre, m) {
       .def("vol", py::vectorize(&VolSurface::vol), "log_moneyness"_a, "maturity"_a)
       .def("min_butterfly", &VolSurface::min_butterfly, "k_min"_a, "k_max"_a, "points"_a = 201)
       .def("min_calendar", &VolSurface::min_calendar, "k_min"_a, "k_max"_a, "points"_a = 201);
+
+  py::class_<HestonParams>(m, "HestonParams")
+      .def(py::init<double, double, double, double, double>(), "v0"_a, "kappa"_a, "theta"_a,
+           "sigma"_a, "rho"_a)
+      .def_readonly("v0", &HestonParams::v0)
+      .def_readonly("kappa", &HestonParams::kappa)
+      .def_readonly("theta", &HestonParams::theta)
+      .def_readonly("sigma", &HestonParams::sigma)
+      .def_readonly("rho", &HestonParams::rho)
+      .def_property_readonly("feller_ratio", &HestonParams::feller_ratio);
+  py::class_<HestonSlice>(m, "HestonSlice")
+      .def(py::init<const HestonParams&, double>(), "params"_a, "maturity"_a)
+      .def("implied_vol", py::vectorize(&HestonSlice::implied_vol), "log_moneyness"_a);
+  m.def("heston_price", &heston_price, "option"_a, "market"_a, "params"_a);
+  m.def("mc_heston", &mc_heston, "option"_a, "market"_a, "params"_a, "steps"_a,
+        "config"_a = McConfig{}, py::call_guard<py::gil_scoped_release>());
+  py::class_<HestonFit>(m, "HestonFit")
+      .def_readonly("params", &HestonFit::params)
+      .def_readonly("rmse", &HestonFit::rmse)
+      .def_readonly("iterations", &HestonFit::iterations)
+      .def_readonly("converged", &HestonFit::converged);
+  m.def(
+      "calibrate_heston",
+      [](const std::vector<double>& k, const std::vector<double>& t, const std::vector<double>& vol,
+         const std::vector<double>& weight) {
+        if (k.size() != t.size() || k.size() != vol.size() || k.size() != weight.size())
+          throw std::invalid_argument("calibrate_heston: sizes must match");
+        std::vector<VolQuote> quotes;
+        for (std::size_t i = 0; i < k.size(); ++i)
+          quotes.push_back({k[i], t[i], vol[i], weight[i]});
+        return calibrate_heston(quotes);
+      },
+      "log_moneyness"_a, "maturities"_a, "implied_vols"_a, "weights"_a);
 
   py::class_<YieldCurve>(m, "YieldCurve")
       .def(py::init<double>(), "flat_rate"_a)

@@ -35,7 +35,11 @@ TEXT = {
         "pnl": "One-day P&L (thousand $)", "freq": "Days", "hedged": "Delta-hedged book",
         "unhedged": "Unhedged book", "spot": "Spot move", "vol": "Vol move (points)",
         "actual": "Full revaluation (thousand $)", "taylor": "Greeks estimate (thousand $)",
-        "simple": "Delta, gamma, vega", "cross": "+ vanna, volga"},
+        "simple": "Delta, gamma, vega", "cross": "+ vanna, volga",
+        "freq_x": "Hedges per year", "sd": "Std. dev. of final P&L ($)", "sim": "Simulation",
+        "law": "1/√n", "costs": "With 0.05 % trading costs", "rv": "Realized vol (%)",
+        "mean": "Final P&L ($)", "band": "Mean ± 1 std. dev.", "sold": "Vol sold: 20 %",
+        "heston": "Heston, 5 parameters in all", "svi": "SVI, 5 per expiry"},
     "fr": {
         "conv_x": "Nombre de pas (arbre, EDP) ou de tirages (Monte Carlo)",
         "conv_y": "Erreur par rapport à la formule", "tree": "Arbre binomial",
@@ -48,7 +52,11 @@ TEXT = {
         "hedged": "Portefeuille couvert en delta", "unhedged": "Portefeuille non couvert",
         "spot": "Mouvement de l'indice", "vol": "Mouvement de la vol (points)",
         "actual": "Recalcul complet (milliers de $)", "taylor": "Estimation par les greeks (milliers de $)",
-        "simple": "Delta, gamma, vega", "cross": "+ vanna, volga"}}
+        "simple": "Delta, gamma, vega", "cross": "+ vanna, volga",
+        "freq_x": "Couvertures par an", "sd": "Écart-type du résultat (€)", "sim": "Simulation",
+        "law": "1/√n", "costs": "Avec 0,05 % de frais", "rv": "Volatilité réelle (%)",
+        "mean": "Résultat final (€)", "band": "Moyenne ± 1 écart-type", "sold": "Volatilité vendue : 20 %",
+        "heston": "Heston, 5 paramètres en tout", "svi": "SVI, 5 par échéance"}}
 
 
 def convergence(ax, t):
@@ -155,6 +163,44 @@ def explain(fig, t):
     axes[0].set_ylabel(t["taylor"])
 
 
+def hedging(fig, t):
+    d = pd.read_csv(ROOT / "results" / "hedging.csv")
+    left, right = fig.subplots(1, 2)
+    f = d[d["experiment"] == "frequency"]
+    left.loglog(f["x"], f["std_dev"], color=BLUE, marker="o", ms=5, label=t["sim"])
+    left.loglog(f["x"], f["std_dev"].iloc[-1] * np.sqrt(f["x"].iloc[-1] / f["x"]), color=GREY,
+                ls="--", lw=1, label=t["law"])
+    left.set_xticks(f["x"], [f"{x:.0f}" for x in f["x"]])
+    left.set_yticks([0.25, 0.5, 1, 2, 4, 8], ["0.25", "0.5", "1", "2", "4", "8"])
+    left.minorticks_off()
+    left.set(xlabel=t["freq_x"], ylabel=t["sd"])
+    left.legend(fontsize=9)
+    v = d[d["experiment"] == "realized_vol"]
+    right.axhline(0, color=INK, lw=0.8)
+    right.axvline(20, color=GREY, ls="--", lw=1, label=t["sold"])
+    right.errorbar(100 * v["x"], v["mean"], v["std_dev"], color=ORANGE, marker="o", ms=5, capsize=4,
+                   lw=1.4, label=t["band"])
+    right.set(xlabel=t["rv"], ylabel=t["mean"])
+    right.legend(fontsize=9)
+
+
+def heston(fig, t):
+    points = pd.read_csv(ROOT / "data" / "implied_vols.csv")
+    curves = pd.read_csv(ROOT / "results" / "heston_curves.csv")
+    expiries = sorted(points["expiry"].unique())
+    for ax, i in zip(fig.subplots(1, 3), (0, 4, 8)):
+        d = points[points["expiry"] == expiries[i]].sort_values("k")
+        c = curves[curves["expiry"] == expiries[i]]
+        ax.plot(d["k"], 100 * d["iv"], ".", color=BLUE, ms=4, alpha=0.5, label=t["quotes"])
+        ax.plot(d["k"], 100 * d["svi_iv"], color=ORANGE, lw=1.4, label=t["svi"])
+        ax.plot(c["k"], 100 * c["iv"], color=GREEN, lw=1.8, ls="--", label=t["heston"])
+        ax.set_title(f"{365 * d['t'].iloc[0]:.0f} {t['days']}")
+        ax.set_xlabel(t["k"])
+        if i == 0:
+            ax.set_ylabel(t["iv"])
+            ax.legend(fontsize=8)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lang", choices=TEXT, default="en")
@@ -167,7 +213,8 @@ def main():
             ("convergence", convergence, (7, 4.2), False), ("smiles", smiles, (9.5, 5.4), True),
             ("surface", surface, (7, 5.2), True), ("aad_scaling", aad, (7, 4.2), False),
             ("pnl_histogram", histogram, (7, 3.8), False), ("scenario_grid", grid, (7, 3.2), False),
-            ("pnl_explain", explain, (8.4, 4.2), True)):
+            ("pnl_explain", explain, (8.4, 4.2), True),
+            ("hedging", hedging, (9, 3.8), True), ("heston", heston, (10, 3.7), True)):
         fig = plt.figure(figsize=size, layout=None if name == "surface" else "constrained")
         draw(fig if whole else fig.subplots(), t)
         fig.savefig(args.out / f"{name}.{args.format}")

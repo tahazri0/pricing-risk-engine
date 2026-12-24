@@ -59,3 +59,26 @@ def test_against_quantlib(kind, strike, days, market):
     american = pre.VanillaOption(kind, AMER, strike, t)
     assert pre.pde_price(american, mine, 800, 800).price == pytest.approx(option.NPV(), abs=3e-3)
     assert pre.binomial_price(american, mine, 2000) == pytest.approx(option.NPV(), abs=5e-3)
+
+
+@pytest.mark.parametrize("params", [(0.04, 1.5, 0.05, 0.6, -0.7), (0.02, 3.0, 0.04, 1.2, -0.8),
+                                    (0.09, 0.5, 0.03, 0.3, 0.2)])
+@pytest.mark.parametrize("days", [7, 90, 730])
+def test_heston_against_quantlib(params, days):
+    ql = pytest.importorskip("QuantLib")
+    today = ql.Date(15, 1, 2026)
+    ql.Settings.instance().evaluationDate = today
+    dc, (v0, kappa, theta, sigma, rho) = ql.Actual365Fixed(), params
+    process = ql.HestonProcess(
+        ql.YieldTermStructureHandle(ql.FlatForward(today, 0.03, dc)),
+        ql.YieldTermStructureHandle(ql.FlatForward(today, 0.01, dc)),
+        ql.QuoteHandle(ql.SimpleQuote(100.0)), v0, kappa, theta, sigma, rho)
+    engine = ql.AnalyticHestonEngine(ql.HestonModel(process), 1e-12, 1_000_000)
+    for ratio in (-1.0, 0.0, 1.0):
+        strike = 100 * math.exp(ratio * 0.3 * math.sqrt(days / 365))
+        option = ql.VanillaOption(ql.PlainVanillaPayoff(ql.Option.Put, strike),
+                                  ql.EuropeanExercise(today + days))
+        option.setPricingEngine(engine)
+        ours = pre.heston_price(pre.VanillaOption(PUT, EURO, strike, days / 365),
+                                pre.Market(100, 0.03, 0.01), pre.HestonParams(*params))
+        assert ours == pytest.approx(option.NPV(), abs=1e-8)
