@@ -24,6 +24,22 @@ TEST(Svi, RecoversAKnownSlice) {
   EXPECT_NEAR(fit.params.rho, truth.rho, 1e-2);
 }
 
+TEST(Svi, SteepSkewKeepsAdmissibleWings) {
+  // Nearly straight smile with a slight turn at the right edge, like two-week SPY options. Without
+  // a bound on the wings the least-squares optimum lies at b = infinity, rho = 1.
+  std::vector<double> k, vol;
+  for (int i = 0; i <= 60; ++i) {
+    k.push_back(-0.12 + 0.165 * i / 60.0);
+    vol.push_back(0.105 - 1.25 * k.back() + 0.045 * std::exp(k.back() / 0.02) / 5.0);
+  }
+  const SviFit fit = calibrate_svi(k, vol, 0.044);
+  const SviParams& p = fit.params;
+  EXPECT_LE(p.b * (1.0 + std::abs(p.rho)), 2.0);  // Lee's moment formula
+  EXPECT_GT(p.total_variance(0.3), 0.0);
+  EXPECT_LT(p.total_variance(0.3), 2.0);
+  EXPECT_LT(fit.rmse, 0.01);
+}
+
 TEST(Svi, ButterflyTestMatchesTheDensityOfPrices) {
   // Axel Vogt's example (Gatheral and Jacquier, 2014): a smile that looks fine but is not.
   const SviParams vogt{-0.0410, 0.1331, 0.3060, 0.3586, 0.4153};

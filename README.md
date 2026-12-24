@@ -31,14 +31,15 @@ Snapshot of 23 December 2026, 17:32 UTC, SPY at 730.58: 3,623 quotes, of which 2
 
 - SPY options are American, so implied vols are inverted on the tree, not with Black-Scholes.
 - American options do not obey put-call parity. The carry of each expiry is therefore the dividend yield at which near-the-money calls and puts imply the same vol.
-- Each expiry is fitted with a 5-parameter SVI curve by a hand-written Levenberg-Marquardt. The root mean square error is 0.06 to 0.19 vol points. That is wider than the median half bid-ask spread (0.02 to 0.06 points): five parameters capture the shape, not every quote.
+- Each expiry is fitted with a 5-parameter SVI curve by a hand-written Levenberg-Marquardt. The root mean square error is 0.07 to 0.20 vol points. That is wider than the median half bid-ask spread (0.02 to 0.06 points): five parameters capture the shape, not every quote.
+- Two constraints keep the parameters meaningful beyond the quotes: the wings obey Lee's bound, b(1 + |ρ|) ≤ 2, and the centre m stays among the quoted strikes. Without them, five of the ten fits ran off to b = ∞ and ρ = 1 with an equally good error, a reminder that a small residual does not prove a sound fit.
 - No butterfly arbitrage in any slice, and no calendar arbitrage between consecutive slices, on the quoted strikes.
 
 ### Heston: one model for the whole surface
 
 ![Market quotes, SVI and Heston for three expiries](docs/figures/heston.png)
 
-SVI draws each expiry separately, with 50 parameters in total, and says nothing about how volatility moves. Heston describes the dynamics with five parameters for all strikes and expiries. The price of that economy is accuracy: 0.67 vol points of root mean square error, against 0.13 for SVI.
+SVI draws each expiry separately, with 50 parameters in total, and says nothing about how volatility moves. Heston describes the dynamics with five parameters for all strikes and expiries. The price of that economy is accuracy: 0.67 vol points of root mean square error, against 0.14 for SVI.
 
 | Parameter | Fit | Meaning |
 |---|---:|---|
@@ -68,14 +69,14 @@ The book has sold 50 puts (695) and 30 calls (765) for March 2027, bought 60 put
 
 | One-day measure, 500-day history | Unhedged | Delta-hedged |
 |---|---:|---:|
-| VaR 99 % | $13,689 | $6,951 |
-| Expected Shortfall 97.5 % | $22,347 | $13,057 |
+| VaR 99 % | $13,820 | $6,886 |
+| Expected Shortfall 97.5 % | $22,465 | $13,089 |
 
-The delta hedge halves the VaR but leaves the book short gamma: its worst day in the window is a rally, 9 April 2025, with a loss of $97,144. VaR does not see it, Expected Shortfall does. A backtest over 250 days gives 3 exceptions for 2.5 expected (Kupiec p-value 0.76); a sample this short can only reject gross errors.
+The delta hedge halves the VaR but leaves the book short gamma: its worst day in the window is a rally, 9 April 2025, with a loss of $97,188. VaR does not see it, Expected Shortfall does. A backtest over 250 days gives 3 exceptions for 2.5 expected (Kupiec p-value 0.76); a sample this short can only reject gross errors.
 
 ![P&L explained by the greeks, without and with vanna and volga](docs/figures/pnl_explain.png)
 
-Delta, gamma and vega alone do not explain the P&L of a hedged book. Adding the cross greeks, vanna and volga, takes R² from 0.27 to 0.96 over all days, and from -0.50 to 0.82 on days when SPY moves by less than 1 %. The worst day lies outside the chart.
+Delta, gamma and vega alone do not explain the P&L of a hedged book. Adding the cross greeks, vanna and volga, takes R² from 0.27 to 0.95 over all days, and from -0.43 to 0.80 on days when SPY moves by less than 1 %. The worst day lies outside the chart.
 
 ### AAD against bump-and-revalue
 

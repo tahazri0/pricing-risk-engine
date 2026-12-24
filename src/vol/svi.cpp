@@ -12,12 +12,18 @@
 namespace pre {
 namespace {
 
-/// Unconstrained vector -> admissible parameters. x[0] is the log of the minimum variance.
-SviParams decode(const std::vector<double>& x) {
+constexpr double kMaxWingSlope = 2.0;
+
+/// Unconstrained vector -> admissible parameters. x[0] is the log of the minimum variance and x[1]
+/// sets the steeper wing, of slope b (1 + |rho|). Lee (2004) proved that total variance cannot grow
+/// faster than 2 |k|; without that bound the fit can run off to b = infinity, rho = 1, which still
+/// matches the quotes but means nothing beyond them. For the same reason the centre m must stay
+/// among the quoted strikes: this costs at most 0.02 vol points on SPY.
+SviParams decode(const std::vector<double>& x, double k_min, double k_max) {
   SviParams p;
-  p.b = std::exp(x[1]);
   p.rho = std::tanh(x[2]);
-  p.m = x[3];
+  p.b = kMaxWingSlope / (1.0 + std::exp(-x[1])) / (1.0 + std::abs(p.rho));
+  p.m = k_min + (k_max - k_min) / (1.0 + std::exp(-x[3]));
   p.s = std::exp(x[4]);
   p.a = std::exp(x[0]) - p.b * p.s * std::sqrt(1.0 - p.rho * p.rho);
   return p;
@@ -47,8 +53,12 @@ SviFit calibrate_svi(std::span<const double> k, std::span<const double> vols, do
     throw std::invalid_argument("calibrate_svi: need at least 5 points of matching sizes");
   if (!(maturity > 0.0)) throw std::invalid_argument("calibrate_svi: maturity must be positive");
 
+  const double k_min = *std::min_element(k.begin(), k.end());
+  const double k_max = *std::max_element(k.begin(), k.end());
+  if (!(k_max > k_min)) throw std::invalid_argument("calibrate_svi: strikes must differ");
+
   const auto residuals = [&](const std::vector<double>& x) {
-    const SviParams p = decode(x);
+    const SviParams p = decode(x, k_min, k_max);
     std::vector<double> r(n);
     for (std::size_t i = 0; i < n; ++i) {
       const double model = std::sqrt(std::max(p.total_variance(k[i]), 0.0) / maturity);
@@ -57,23 +67,28 @@ SviFit calibrate_svi(std::span<const double> k, std::span<const double> vols, do
     return r;
   };
 
+  const auto logit = [](double fraction) {
+    const double u = std::clamp(fraction, 1e-6, 0.9);
+    return std::log(u / (1.0 - u));
+  };
   const std::size_t lowest =
       static_cast<std::size_t>(std::min_element(vols.begin(), vols.end()) - vols.begin());
   const double w_min = std::max(vols[lowest] * vols[lowest] * maturity, 1e-8);
-  const double scale = std::max(
-      0.05, 0.25 * (*std::max_element(k.begin(), k.end()) - *std::min_element(k.begin(), k.end())));
+  const double scale = std::max(0.05, 0.25 * (k_max - k_min));
   math::LeastSquaresResult best;
   best.cost = std::numeric_limits<double>::infinity();
   for (const double rho : {-0.7, -0.3, 0.3}) {
     for (const double s : {0.3 * scale, scale}) {
-      auto fit = math::levenberg_marquardt(residuals, {std::log(0.9 * w_min), std::log(w_min / s),
-                                                       std::atanh(rho), k[lowest], std::log(s)});
+      auto fit = math::levenberg_marquardt(
+          residuals,
+          {std::log(0.9 * w_min), logit(w_min / s * (1.0 + std::abs(rho)) / kMaxWingSlope),
+           std::atanh(rho), logit((k[lowest] - k_min) / (k_max - k_min)), std::log(s)});
       if (fit.cost < best.cost) best = std::move(fit);
     }
   }
 
   SviFit out;
-  out.params = decode(best.x);
+  out.params = decode(best.x, k_min, k_max);
   out.converged = best.converged;
   double sum = 0.0;
   for (std::size_t i = 0; i < n; ++i) {
