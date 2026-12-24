@@ -63,11 +63,10 @@ PYBIND11_MODULE(pre, m) {
       .def_readonly("price", &McResult::price)
       .def_readonly("std_error", &McResult::std_error);
   py::class_<McConfig>(m, "McConfig")
-      .def(py::init([](std::size_t n, std::uint64_t seed, bool anti, bool control) {
-             return McConfig{n, seed, anti, control};
-           }),
+      .def(py::init([](std::size_t n, std::uint64_t seed, bool anti, bool control,
+                       unsigned threads) { return McConfig{n, seed, anti, control, threads}; }),
            "samples"_a = 100'000, "seed"_a = 42, "antithetic"_a = false,
-           "control_variate"_a = false);
+           "control_variate"_a = false, "threads"_a = 1);
   m.def("mc_european", &mc_european, "option"_a, "market"_a, "config"_a = McConfig{},
         py::call_guard<py::gil_scoped_release>());
   m.def("mc_asian", &mc_asian, "option"_a, "market"_a, "fixings"_a, "config"_a = McConfig{},

@@ -1,4 +1,4 @@
-foreach(name convergence aad_scaling)
+foreach(name convergence aad_scaling thread_scaling)
   add_executable(${name} ${name}.cpp)
   target_link_libraries(${name} PRIVATE pre::core)
   pre_set_warnings(${name})

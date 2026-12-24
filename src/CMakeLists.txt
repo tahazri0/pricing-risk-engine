@@ -1,3 +1,5 @@
+find_package(Threads REQUIRED)
+
 add_library(pre_core
   math/normal.cpp
   math/root_finding.cpp
@@ -17,4 +19,5 @@ add_library(pre::core ALIAS pre_core)
 
 target_include_directories(pre_core PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
 target_compile_features(pre_core PUBLIC cxx_std_20)
+target_link_libraries(pre_core PUBLIC Threads::Threads)
 pre_set_warnings(pre_core)

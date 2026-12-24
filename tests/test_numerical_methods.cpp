@@ -36,6 +36,20 @@ TEST(MonteCarlo, VarianceReductionWorksAndStaysUnbiased) {
   EXPECT_LT(control.std_error, 0.5 * plain.std_error);
 }
 
+TEST(MonteCarlo, ResultDoesNotDependOnTheNumberOfThreads) {
+  for (const std::size_t samples : {5'000U, 100'000U}) {
+    const McConfig one{.samples = samples, .antithetic = true, .control_variate = true};
+    for (const unsigned threads : {2U, 3U, 8U}) {
+      McConfig many = one;
+      many.threads = threads;
+      EXPECT_EQ(mc_european(kCall, kMarket, one).price, mc_european(kCall, kMarket, many).price);
+      EXPECT_EQ(mc_asian(kCall, kMarket, 5, one).std_error,
+                mc_asian(kCall, kMarket, 5, many).std_error);
+    }
+  }
+  EXPECT_THROW((void)mc_european(kCall, kMarket, {.threads = 0}), std::invalid_argument);
+}
+
 TEST(MonteCarlo, AsianOption) {
   // One fixing: the average is the final spot, so both Asian options are European options.
   const double exact = black_scholes_price(kCall, kMarket);

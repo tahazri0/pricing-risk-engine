@@ -12,6 +12,7 @@ struct McConfig {
   std::uint64_t seed = 42;
   bool antithetic = false;
   bool control_variate = false;
+  unsigned threads = 1;  ///< changes the speed, never the result
 };
 
 struct McResult {
