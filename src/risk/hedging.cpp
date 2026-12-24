@@ -11,7 +11,7 @@
 namespace pre::risk {
 
 double hedge_pnl(std::span<const double> path, const VanillaOption& option, const Market& market,
-                 double cost_rate) {
+                 double cost_rate, std::vector<HedgeStep>* trace) {
   if (path.size() < 2) throw std::invalid_argument("hedge_pnl: need at least two dates");
   if (option.exercise != Exercise::European)
     throw std::invalid_argument("hedge_pnl: European exercise only");
@@ -35,10 +35,13 @@ double hedge_pnl(std::span<const double> path, const VanillaOption& option, cons
     const double trade = g.delta - shares;
     cash -= trade * path[i] + cost_rate * std::abs(trade) * path[i];
     shares = g.delta;
+    if (trace != nullptr) trace->push_back({path[i], shares, cash, g.price});
   }
   const double last = path[steps];
   cash = cash * interest + shares * last * dividend;
-  return cash + shares * last - payoff(option.type, last, option.strike);
+  const HedgeStep end{last, shares, cash, payoff(option.type, last, option.strike)};
+  if (trace != nullptr) trace->push_back(end);
+  return end.pnl();
 }
 
 HedgingResult simulate_hedging(const VanillaOption& option, const Market& market,

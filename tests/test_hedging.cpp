@@ -19,6 +19,16 @@ TEST(Hedging, HandCalculationFromTheManual) {
               1e-10);
 }
 
+TEST(Hedging, TraceShowsThePositionAtEachDate) {
+  std::vector<HedgeStep> trace;
+  const double pnl = hedge_pnl(std::vector{100.0, 110.0, 105.0}, kCall, kMarket, 0.0, &trace);
+  ASSERT_EQ(trace.size(), 3U);
+  EXPECT_NEAR(trace[0].pnl(), 0.0, 1e-12);  // sold and hedged at the model price
+  EXPECT_NEAR(trace[1].cash, -74.90332893540281, 1e-9);
+  EXPECT_DOUBLE_EQ(trace[2].option, 5.0);
+  EXPECT_DOUBLE_EQ(trace[2].pnl(), pnl);
+}
+
 TEST(Hedging, CostsAreChargedOnEveryTrade) {
   const std::vector path{100.0, 110.0, 105.0};
   // Bought 0.63683 share at 100, then 0.18476 at 110, carried to maturity with interest.
