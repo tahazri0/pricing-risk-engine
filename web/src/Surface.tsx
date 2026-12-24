@@ -98,18 +98,20 @@ export default function Surface({ onPrice }: { onPrice: (c: Partial<Contract>) =
 
   return (
     <section className="surface-view">
-      <div className="stage" ref={host}>
-        <div className="axis-labels" ref={overlay} aria-hidden="true" />
+      <div className="scene">
         <div className="stage-title">
           <h1>{t("The fear in the S&P\u00a0500, strike by strike", "La peur dans le S&P\u00a0500, strike par strike")}</h1>
           <p>{t(`Height and colour show how much movement SPY options were pricing on ${date(spy.date)}. Drag to turn it, change a parameter to bend it.`, `La hauteur et la couleur montrent l'ampleur des mouvements que les options SPY anticipaient le ${date(spy.date)}. Fais glisser pour tourner, change un paramètre pour déformer.`)}</p>
         </div>
+        <div className="stage" ref={host}>
+        <div className="axis-labels" ref={overlay} aria-hidden="true" />
         {probe && (
           <div className="probe" style={{ left: probe.x, top: probe.y }}>
             <strong style={{ color: volCss(probe.vol) }}>{pct(100 * probe.vol, 1)}</strong>
             <span>{t("strike", "strike")} {n(atTime(probe.t, (s) => s.forward) * Math.exp(probe.k), 0)}, {Math.round(365 * probe.t)} {t("days", "jours")}</span>
           </div>
         )}
+        </div>
       </div>
       <aside className="panel" style={{ "--tone": tone } as React.CSSProperties}>
         <Choice label={t("Model", "Modèle")} value={model} onChange={setModel} options={[["svi", "SVI"], ["heston", "Heston"]]} />

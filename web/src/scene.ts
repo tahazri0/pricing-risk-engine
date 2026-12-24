@@ -152,10 +152,11 @@ export class SurfaceScene {
     if (!w || !h) return;
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
-    // Keep the whole width of the surface in view on narrow screens.
-    this.camera.fov = Math.min(34 * Math.max(1, 1.42 / (w / h)), 66);
-    // Leave room for the title: below the surface on a wide screen, above it on a phone.
-    this.camera.setViewOffset(w, h, w < 700 ? 0.09 * w : 0, (w < 700 ? -0.15 : 0.09) * h, w, h);
+    // In the one-column layout the title has its own place; otherwise it sits below the surface.
+    const column = matchMedia("(max-width: 900px)").matches;
+    // Keep the whole surface in view when the space is narrow or low.
+    this.camera.fov = Math.min(34 * Math.max(1, 1.42 / (w / h), 820 / Math.max(h, column ? 820 : 1)), 66);
+    this.camera.setViewOffset(w, h, w < 700 ? 0.09 * w : 0, column ? 0 : 0.1 * h, w, h);
     this.camera.updateProjectionMatrix();
   }
   private loop = () => {
