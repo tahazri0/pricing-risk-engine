@@ -7,6 +7,7 @@
 #include "pre/engines/black_scholes.hpp"
 #include "pre/engines/monte_carlo.hpp"
 #include "pre/engines/pde.hpp"
+#include "pre/risk/hedging.hpp"
 #include "pre/risk/portfolio.hpp"
 #include "pre/risk/var.hpp"
 #include "pre/vol/implied_vol.hpp"
@@ -139,6 +140,26 @@ PYBIND11_MODULE(pre, m) {
       .def("greeks", &Portfolio::greeks)
       .def_static("explain", &Portfolio::explain, "greeks"_a, "spot"_a, "shock"_a,
                   "cross_terms"_a = true);
+  py::class_<HedgingResult>(m, "HedgingResult")
+      .def_readonly("mean", &HedgingResult::mean)
+      .def_readonly("std_dev", &HedgingResult::std_dev)
+      .def_readonly("std_error", &HedgingResult::std_error);
+  m.def(
+      "hedge_pnl",
+      [](const std::vector<double>& path, const VanillaOption& o, const Market& k, double cost) {
+        return hedge_pnl(path, o, k, cost);
+      },
+      "path"_a, "option"_a, "market"_a, "cost_rate"_a = 0.0);
+  m.def(
+      "simulate_hedging",
+      [](const VanillaOption& o, const Market& k, int rebalances, double realized_vol, double drift,
+         double cost_rate, std::size_t paths, std::uint64_t seed, unsigned threads) {
+        return simulate_hedging(o, k,
+                                {rebalances, realized_vol, drift, cost_rate, paths, seed, threads});
+      },
+      "option"_a, "market"_a, "rebalances"_a = 252, "realized_vol"_a = 0.2, "drift"_a = 0.05,
+      "cost_rate"_a = 0.0, "paths"_a = 100'000, "seed"_a = 42, "threads"_a = 1,
+      py::call_guard<py::gil_scoped_release>());
   m.def("value_at_risk", &value_at_risk, "pnl"_a, "level"_a);
   m.def("expected_shortfall", &expected_shortfall, "pnl"_a, "level"_a);
 
