@@ -41,9 +41,24 @@ jobs:
       - run: cmake --build --preset full --parallel
       - run: PYTHONPATH=build/full/python pytest -q python/tests
 
+  web:
+    name: Web interface
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
   format:
     name: clang-format
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - run: find include src tests bench examples python \( -name '*.hpp' -o -name '*.cpp' \) -print0 | xargs -0 clang-format --dry-run --Werror
+      - run: find include src tests bench examples python web/wasm \( -name '*.hpp' -o -name '*.cpp' \) -print0 | xargs -0 clang-format --dry-run --Werror

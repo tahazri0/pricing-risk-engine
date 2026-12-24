@@ -12,6 +12,25 @@ An equity-derivatives pricing and risk engine in C++20, with Python bindings. It
 - **A risk engine**: greeks, scenarios, historical VaR and Expected Shortfall with a backtest, P&L explain.
 - **A delta-hedging simulator** that shows where the P&L of an option seller comes from.
 - **Adjoint algorithmic differentiation (AAD)**: 130 sensitivities for 1.3 times the cost of one price, 21 times faster than bumping.
+- **A web interface** in English and French, where the C++ engine runs inside the browser.
+
+## Interface
+
+![The SPY volatility surface in the web interface](docs/figures/interface.png)
+
+The C++ library is compiled to WebAssembly, so every number on the page comes from this engine, on the visitor's device, without a server. The page works on a phone, can be installed, and then runs offline.
+
+- **Surface**: bend the SPY volatility surface, by SVI curve or with Heston, and see when arbitrage appears.
+- **Price**: one option, up to four methods, the greeks.
+- **Hedge**: sell a call and follow the hedge through a simulated year, then through 3,000 of them.
+- **Risk**: edit a book and drag it through spot and volatility scenarios.
+- **Speed**: AAD against bumping, live. The gap is smaller than in the native build below, because WebAssembly slows the two methods differently.
+
+```bash
+cd web && npm ci && npm run dev
+```
+
+`web/scripts/build-wasm.sh` rebuilds the engine with Emscripten; its output is committed, so the page builds without a C++ toolchain. `npm test` checks the WebAssembly prices, vols, hedges and scenarios against numbers written by the native library.
 
 ## Results
 
@@ -159,6 +178,7 @@ include/pre/, src/
   risk/          portfolio, shocks, greeks, VaR, Expected Shortfall, hedging
   aad/           tape, Number, adjoint sensitivities
 python/          bindings, tests, data and report scripts
+web/             WebAssembly bindings and browser interface
 tests/ bench/ examples/
 ```
 
