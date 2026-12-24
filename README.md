@@ -16,6 +16,8 @@ An equity-derivatives pricing and risk engine in C++20, with Python bindings. It
 
 ## Interface
 
+**[Open it: pricing-risk-engine.vercel.app](https://pricing-risk-engine.vercel.app)**
+
 ![The SPY volatility surface in the web interface](docs/figures/interface.png)
 
 The C++ library is compiled to WebAssembly, so every number on the page comes from this engine, on the visitor's device, without a server. The page works on a phone, can be installed, and then runs offline.
